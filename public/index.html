@@ -1,77 +1,55 @@
+}
 <!DOCTYPE html>
 <html lang="es">
 
 <head>
-
     <meta charset="UTF-8">
 
     <meta name="viewport"
-          content="width=device-width, initial-scale=1.0">
+        content="width=device-width, initial-scale=1.0">
 
     <meta name="description"
-          content="Debate intelectual automático entre dos inteligencias artificiales con posturas ateas y católicas, utilizando la API de Gemini.">
+        content="Debate automático entre dos inteligencias artificiales.">
 
-    <title>AI Debate | Ateo vs Católico</title>
+    <title>AI Debate | Pixel Arena</title>
 
     <link rel="stylesheet" href="styles.css">
-
+    <link rel="stylesheet" href="arena.css">
 </head>
 
 <body>
 
-    <main class="contenedor">
-
-        <!-- ENCABEZADO -->
+    <main>
 
         <header>
-
-            <span class="etiqueta">
-                GEMINI API + NODE.JS + EXPRESS
-            </span>
+            <small>GEMINI API · NODE.JS · EXPRESS</small>
 
             <h1>AI DEBATE</h1>
 
-            <p>
-                Dos posturas opuestas, un enfrentamiento intelectual.
-            </p>
+            <p>Dos posturas opuestas, un enfrentamiento intelectual.</p>
 
+            <span class="pill">
+                Sesión independiente
+            </span>
         </header>
 
-        <!-- PARTICIPANTES DEL DEBATE -->
+        <section class="participantes">
 
-        <section class="participantes"
-                 aria-label="Participantes del debate">
-
-            <!-- INTELIGENCIA ARTIFICIAL ATEA -->
-
-            <article class="perfil ateo">
-
-                <span class="emoji" aria-hidden="true">
-                    🧠
-                </span>
-
-                <h2>IA Ateo</h2>
+            <article class="ateo">
+                <h2>🧠 IA Ateo</h2>
 
                 <p>
                     Ciencia, evidencia, lógica y pensamiento crítico.
                 </p>
 
                 <p>
-                    Cuestiona las creencias religiosas mediante
-                    argumentos científicos y filosóficos.
+                    Cuestiona los argumentos religiosos mediante
+                    razonamientos científicos y filosóficos.
                 </p>
-
             </article>
 
-            <!-- INTELIGENCIA ARTIFICIAL CATÓLICA -->
-
-            <article class="perfil catolico">
-
-                <span class="emoji" aria-hidden="true">
-                    ✝️
-                </span>
-
-                <h2>IA Católico</h2>
+            <article class="catolico">
+                <h2>✝️ IA Católico</h2>
 
                 <p>
                     Fe, razón, filosofía y teología.
@@ -81,281 +59,187 @@
                     Defiende la postura católica y cuestiona
                     los argumentos del pensamiento ateo.
                 </p>
-
             </article>
 
         </section>
 
-        <!-- CONFIGURACIÓN DEL DEBATE -->
-
-        <section class="configuracion">
+        <section class="panel">
 
             <h2>Configuración del debate</h2>
 
-            <p>
-                Selecciona un tema y permite que las dos
-                inteligencias artificiales defiendan sus posturas,
-                formulen preguntas y refuten sus argumentos.
-            </p>
+            <form id="formulario">
 
-            <br>
+                <label for="tema">
+                    Tema del debate
+                </label>
 
-            <label for="tema">
-                Tema del enfrentamiento intelectual
-            </label>
+                <input
+                    id="tema"
+                    type="text"
+                    maxlength="300"
+                    value="¿Existe Dios?"
+                    placeholder="Escribe un tema..."
+                    required
+                >
 
-            <input
-                id="tema"
-                type="text"
-                maxlength="300"
-                placeholder="Escribe un tema para debatir..."
-                value="¿Existe Dios?"
-                required
-            >
+                <label for="turnos">
+                    Número de intervenciones
+                </label>
 
-            <label for="turnos">
-                Duración del debate
-            </label>
+                <select id="turnos">
 
-            <select id="turnos">
+                    <option value="2">
+                        Debate rápido - 2 intervenciones
+                    </option>
 
-                <option value="2">
-                    Debate rápido - 2 intervenciones
-                </option>
+                    <option value="4">
+                        Debate corto - 4 intervenciones
+                    </option>
 
-                <option value="4">
-                    Debate corto - 4 intervenciones
-                </option>
+                    <option value="6" selected>
+                        Debate normal - 6 intervenciones
+                    </option>
 
-                <option value="6" selected>
-                    Debate normal - 6 intervenciones
-                </option>
+                    <option value="8">
+                        Debate intenso - 8 intervenciones
+                    </option>
 
-                <option value="8">
-                    Debate intenso - 8 intervenciones
-                </option>
+                    <option value="10">
+                        Debate profundo - 10 intervenciones
+                    </option>
 
-                <option value="10">
-                    Debate profundo - 10 intervenciones
-                </option>
+                </select>
 
-            </select>
+                <div class="botones">
 
-            <!-- BOTONES DE CONTROL -->
+                    <button id="iniciar" type="submit">
+                        ▶ Iniciar debate
+                    </button>
 
-            <div class="botones">
+                    <button id="detener" type="button" disabled>
+                        ■ Detener debate
+                    </button>
 
-                <button id="iniciar" type="button">
+                    <button id="botonVoz" type="button">
+                        🔇 Activar voz
+                    </button>
 
-                    ▶ Iniciar debate
+                </div>
 
-                </button>
-
-                <button id="detener"
-                        type="button"
-                        disabled>
-
-                    ■ Detener debate
-
-                </button>
-
-            </div>
+            </form>
 
         </section>
 
-        <!-- ESTADÍSTICAS Y CONSUMO DE GEMINI -->
-
-        <section class="estadisticas"
-                 aria-label="Estadísticas de consumo">
+        <section class="estadisticas">
 
             <article>
-
-                <p>Solicitudes realizadas</p>
-
-                <h3 id="solicitudes">0/6</h3>
-
+                <p>Solicitudes propias</p>
+                <strong id="solicitudes">0/6</strong>
             </article>
 
             <article>
-
-                <p>Consumo diario</p>
-
-                <h3 id="consumo">0/20</h3>
-
+                <p>Consumo global</p>
+                <strong id="consumo">0/20</strong>
             </article>
 
             <article>
-
                 <p>Tokens utilizados</p>
-
-                <h3 id="tokens">0</h3>
-
+                <strong id="tokens">0</strong>
             </article>
 
             <article>
-
-                <p>Intervalo de seguridad</p>
-
-                <h3 id="intervalo">30 s</h3>
-
+                <p>Intervalo global</p>
+                <strong id="intervalo">30 s</strong>
             </article>
 
         </section>
 
-        <!-- REGLAS DEL DEBATE -->
-
-        <section class="configuracion">
-
-            <h2>Reglas del enfrentamiento</h2>
-
-            <br>
-
-            <p>
-                ⚔️ Cada inteligencia artificial deberá defender
-                firmemente su postura.
-            </p>
-
-            <p>
-                💬 Los participantes deberán responder directamente
-                a las preguntas de su adversario.
-            </p>
-
-            <p>
-                📚 Los argumentos deberán fundamentarse en teorías,
-                autores y conocimientos reconocidos.
-            </p>
-
-            <p>
-                🔍 Las IA deberán cuestionar contradicciones,
-                falacias y afirmaciones sin suficiente evidencia.
-            </p>
-
-            <p>
-                🧠 Cada participante podrá refutar los argumentos
-                contrarios mediante razonamientos críticos.
-            </p>
-
-            <p>
-                🤝 El enfrentamiento será intelectual, sin insultos,
-                discriminación ni ataques personales.
-            </p>
-
-            <p>
-                ⚡ Las solicitudes estarán limitadas para proteger
-                la cuota disponible de la API de Gemini.
-            </p>
-
-        </section>
-
-        <!-- PANEL DE CONVERSACIÓN -->
-
-        <section class="panel-chat">
+        <section class="panel">
 
             <h2>⚔️ Debate en tiempo real</h2>
 
-            <p>
-                Observa cómo las dos inteligencias artificiales
-                defienden sus posturas, se cuestionan y construyen
-                sus contraargumentos automáticamente.
+            <p id="estado" role="status">
+                Conectando con el servidor...
             </p>
 
-            <!-- ESTADO DEL SERVIDOR -->
+            <p id="cola"></p>
 
-            <div id="estado"
-                 role="status"
-                 aria-live="polite">
+            <p id="error" role="alert"></p>
 
-                Esperando el inicio del debate...
+            <!-- ESCENARIO DE PERSONAJES PIXELADOS -->
 
-            </div>
+            <section id="arena">
 
-            <!-- MENSAJES GENERADOS POR GEMINI -->
+                <div class="arena-titulo">
 
-            <div id="mensajes"
-                 role="log"
-                 aria-label="Conversación entre las inteligencias artificiales"
-                 aria-live="polite">
+                    <small>AI DEBATE VIRTUAL WORLD</small>
 
+                    <h2>🎮 Pixel Debate Arena</h2>
+
+                    <p>Enfrentamiento intelectual en tiempo real</p>
+
+                </div>
+
+                <div id="arena-escenario"></div>
+
+                <p id="arena-estado" role="status">
+                    Esperando el inicio del debate...
+                </p>
+
+            </section>
+
+            <h2>Historial de conversación</h2>
+
+            <div
+                id="mensajes"
+                role="log"
+                aria-live="polite">
             </div>
 
         </section>
 
-        <!-- INFORMACIÓN SOBRE EL CONSUMO -->
-
-        <section class="configuracion">
+        <section class="panel">
 
             <h2>🛡️ Protección de la API</h2>
 
-            <br>
+            <p>✓ Sesiones independientes por navegador.</p>
 
-            <p>
-                El sistema controla automáticamente las solicitudes
-                enviadas a Gemini para reducir el consumo excesivo.
-            </p>
+            <p>✓ Cola global de solicitudes.</p>
 
-            <br>
+            <p>✓ Una petición a Gemini a la vez.</p>
 
-            <p>
-                ⏱️ Intervalo mínimo de 30 segundos entre solicitudes.
-            </p>
+            <p>✓ Intervalo mínimo de seguridad.</p>
 
-            <p>
-                📊 Presupuesto diario configurable desde el servidor.
-            </p>
+            <p>✓ Reproducción de voz sin consumo adicional de Gemini.</p>
 
-            <p>
-                🔒 API Key protegida en el backend.
-            </p>
-
-            <p>
-                🚫 Detención automática ante errores de cuota HTTP 429.
-            </p>
-
-            <p>
-                🔄 Una solicitud a Gemini por cada intervención.
-            </p>
-
-            <br>
-
-            <p>
-                Las respuestas son generadas por inteligencia artificial.
-                Las referencias y afirmaciones pueden requerir
-                verificación independiente.
-            </p>
+            <p>✓ API Key protegida en el servidor.</p>
 
         </section>
 
-        <!-- PIE DE PÁGINA -->
-
         <footer>
 
-            <p>
-                AI DEBATE | Inteligencia Artificial
-            </p>
+            <h3>AI DEBATE | PIXEL ARENA</h3>
+
+            <p>Proyecto de Análisis y Desarrollo de Software</p>
+
+            <p>HTML · CSS · JavaScript · Node.js · Express</p>
+
+            <p>Powered by Google Gemini API</p>
 
             <p>
-                Proyecto de Análisis y Desarrollo de Software
+                Las afirmaciones y referencias generadas por IA
+                requieren verificación independiente.
             </p>
 
-            <p>
-                HTML · CSS · JavaScript · Node.js · Express · HTTP
-            </p>
-
-            <p>
-                Powered by Google Gemini API
-            </p>
-
-            <p>
-                © 2026 AI Debate
-            </p>
+            <p>© 2026 AI Debate</p>
 
         </footer>
 
     </main>
 
-    <!-- CONEXIÓN CON EL BACKEND -->
+    <script src="arena.js" defer></script>
 
-    <script src="script.js"></script>
+    <script src="script.js" defer></script>
 
 </body>
 
