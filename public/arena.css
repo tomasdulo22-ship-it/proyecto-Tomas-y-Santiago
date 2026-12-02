@@ -1,13 +1,9 @@
-/* ==========================================
-   PIXEL DEBATE ARENA
-========================================== */
-
 #arena {
     margin: 25px 0;
     padding: 18px;
+    background: #101827;
     border: 2px solid #526781;
     border-radius: 14px;
-    background: #101b2c;
 }
 
 .arena-titulo {
@@ -23,105 +19,85 @@
 }
 
 .arena-titulo h2 {
-    font-size: 28px;
     color: #ffffff;
-    margin: 6px 0;
+    font-size: 28px;
+    margin: 8px 0;
 }
 
-.arena-titulo p {
-    color: #cbd5e1;
-    font-size: 14px;
+#arena-enfrentamiento {
+    color: #fde68a;
+    font-weight: bold;
 }
 
-/* ==========================================
-   ESCENARIO ESTILO MINECRAFT
-========================================== */
+/* ESCENARIO */
 
 #arena-escenario {
-    position: relative;
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 20px;
     padding: 20px 15px 0;
-
-    background:
-        linear-gradient(
-            180deg,
-            #315d8b 0%,
-            #6c9cbd 65%,
-            #718c62 100%
-        );
-
-    border: 3px solid #34445c;
+    background: linear-gradient(
+        110deg,
+        #450a0a 0%,
+        #7f1d1d 25%,
+        #334155 50%,
+        #365b80 75%,
+        #93c5fd 100%
+    );
+    border: 3px solid #475569;
     border-bottom: 18px solid #64884a;
-    border-radius: 8px;
+    border-radius: 10px;
     overflow: hidden;
 }
 
-/* ==========================================
-   PERSONAJES
-========================================== */
+/* PERSONAJES */
 
 .arena-actor {
-    position: relative;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: flex-end;
     min-width: 0;
-    z-index: 2;
 }
 
 .arena-actor svg {
-    width: 180px;
-    max-width: 90%;
+    width: 220px;
+    max-width: 100%;
     height: auto;
-    image-rendering: pixelated;
     overflow: visible;
+    image-rendering: pixelated;
     animation: respirar 3s steps(2) infinite;
 }
 
 .arena-actor strong {
     display: block;
+    background: #111827;
+    color: #ffffff;
     padding: 7px 16px;
     margin: 8px 0;
     border-radius: 5px;
-    background: #111827;
-    color: #ffffff;
-    font-size: 14px;
     text-align: center;
 }
 
-.arena-ateo strong {
-    color: #93c5fd;
-}
-
-.arena-catolico strong {
-    color: #fde68a;
-}
-
-/* ==========================================
-   NUBES DE CONVERSACIÓN
-========================================== */
+/* NUBES DE CONVERSACIÓN */
 
 .arena-nube {
     position: relative;
+    width: 100%;
     background: #ffffff;
     color: #172033;
-    border: 3px solid #182332;
+    border: 3px solid #172033;
     border-radius: 12px;
-    width: 100%;
-    padding: 12px;
+    padding: 14px;
     min-height: 100px;
-    margin-bottom: 20px;
+    margin-bottom: 22px;
     font-size: 15px;
     line-height: 1.5;
     overflow-wrap: anywhere;
-    transition: border-color 0.2s;
 }
 
 .arena-nube-texto {
-    max-height: 240px;
+    max-height: 230px;
     overflow-y: auto;
 }
 
@@ -133,77 +109,81 @@
     width: 16px;
     height: 16px;
     background: #ffffff;
-    border-right: 3px solid #182332;
-    border-bottom: 3px solid #182332;
+    border-right: 3px solid #172033;
+    border-bottom: 3px solid #172033;
     transform: rotate(45deg);
 }
 
 .arena-hablando .arena-nube {
     border-color: #fbbf24;
-    box-shadow: 0 0 15px #fbbf2460;
+    box-shadow: 0 0 20px #fbbf2460;
 }
 
 .arena-hablando .arena-nube::after {
     border-color: #fbbf24;
 }
 
-/* ==========================================
-   ANIMACIÓN DEL PERSONAJE ACTIVO
-========================================== */
+/* ANIMACIONES */
 
 .arena-hablando svg {
-    animation: movimientoCuerpo 0.65s steps(2) infinite;
+    animation: hablarCuerpo 0.65s steps(2) infinite;
 }
 
-.arena-hablando .arena-brazo-izquierdo {
+.arena-hablando .brazo-izquierdo {
     transform-box: fill-box;
     transform-origin: top center;
-    animation: moverBrazoIzquierdo 0.7s steps(3) infinite alternate;
+    animation: brazoIzquierdo 0.7s steps(3) infinite alternate;
 }
 
-.arena-hablando .arena-brazo-derecho {
+.arena-hablando .brazo-derecho {
     transform-box: fill-box;
     transform-origin: top center;
-    animation: moverBrazoDerecho 0.8s steps(3) infinite alternate;
+    animation: brazoDerecho 0.8s steps(3) infinite alternate;
 }
 
-.arena-hablando .arena-boca {
+.arena-hablando .boca {
     transform-box: fill-box;
     transform-origin: center;
-    animation: moverBoca 0.23s steps(2) infinite alternate;
+    animation: boca 0.25s steps(2) infinite alternate;
 }
 
-/* ==========================================
-   ESTADO DE LOS PERSONAJES
-========================================== */
+.arena-hablando .ala-izquierda {
+    transform-box: fill-box;
+    transform-origin: right center;
+    animation: alas 1s ease-in-out infinite alternate;
+}
+
+.arena-hablando .ala-derecha {
+    transform-box: fill-box;
+    transform-origin: left center;
+    animation: alas 1s ease-in-out infinite alternate-reverse;
+}
+
+/* INDICADORES */
 
 .arena-indicador {
-    margin: 0 0 10px;
-    font-size: 12px;
-    color: #ffffff;
     background: #172337;
-    padding: 4px 10px;
+    color: #ffffff;
+    padding: 4px 12px;
     border-radius: 20px;
+    margin-bottom: 10px;
+    font-size: 12px;
 }
 
 .arena-hablando .arena-indicador {
     background: #15803d;
-    color: #ffffff;
 }
 
 #arena-estado {
+    color: #dbeafe;
     text-align: center;
     margin: 15px 0 0;
-    color: #dbeafe;
     font-weight: bold;
 }
 
-/* ==========================================
-   MOVIMIENTOS
-========================================== */
+/* MOVIMIENTOS */
 
 @keyframes respirar {
-
     0%, 100% {
         transform: translateY(0);
     }
@@ -211,11 +191,9 @@
     50% {
         transform: translateY(-2px);
     }
-
 }
 
-@keyframes movimientoCuerpo {
-
+@keyframes hablarCuerpo {
     0%, 100% {
         transform: translateY(0);
     }
@@ -223,35 +201,29 @@
     50% {
         transform: translateY(-5px);
     }
-
 }
 
-@keyframes moverBrazoIzquierdo {
-
+@keyframes brazoIzquierdo {
     from {
-        transform: rotate(0deg);
+        transform: rotate(0);
     }
 
     to {
         transform: rotate(22deg);
     }
-
 }
 
-@keyframes moverBrazoDerecho {
-
+@keyframes brazoDerecho {
     from {
-        transform: rotate(0deg);
+        transform: rotate(0);
     }
 
     to {
         transform: rotate(-22deg);
     }
-
 }
 
-@keyframes moverBoca {
-
+@keyframes boca {
     from {
         transform: scaleY(1);
     }
@@ -259,14 +231,21 @@
     to {
         transform: scaleY(3);
     }
-
 }
 
-/* ==========================================
-   COMPATIBILIDAD CON CELULARES
-========================================== */
+@keyframes alas {
+    from {
+        transform: rotate(-5deg);
+    }
 
-@media (max-width: 600px) {
+    to {
+        transform: rotate(12deg);
+    }
+}
+
+/* CELULARES */
+
+@media (max-width: 650px) {
 
     #arena {
         padding: 8px;
@@ -280,11 +259,6 @@
     .arena-nube {
         font-size: 12px;
         padding: 8px;
-        min-height: 90px;
-    }
-
-    .arena-actor svg {
-        width: 130px;
     }
 
     .arena-actor strong {

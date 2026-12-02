@@ -4,525 +4,280 @@
 
 const $ = id => document.getElementById(id);
 
+const personajes = window.PERSONAJES;
+
+let ateoSeleccionado = "demonio";
+let catolicoSeleccionado = "angel";
+
 let ocupado = false;
 let enviando = false;
 let conectado = false;
 
-let firma = "";
+let idDebate = null;
+let mensajesActuales = [];
 let leidos = 0;
-let historial = [];
+let firma = "";
 
 let pendiente = Promise.resolve();
 
-const iniciar = $("iniciar");
-const detener = $("detener");
-const formulario = $("formulario");
-const botonVoz = $("botonVoz");
-
 // ==========================================
-// VARIABLES DEL SISTEMA DE AUDIO
+// SISTEMA DE AUDIO
 // ==========================================
-
-let vozActiva = false;
-
-let vocesDisponibles = [];
-
-let colaVoz = [];
-
-let reproduciendo = false;
-
-let generacionAudio = 0;
-
-let mensajeActual = null;
-
-let temporizadorAudio = null;
 
 const sintetizador = window.speechSynthesis;
 
 const admiteVoz =
-
     !!sintetizador &&
-
     typeof window.SpeechSynthesisUtterance === "function";
 
-// ==========================================
-// CONFIGURACIÓN DE VOCES
-// ==========================================
+let vozActiva = false;
+let voces = [];
+let colaAudio = [];
+let reproduciendo = false;
+let generacionAudio = 0;
+let audioActual = null;
+let temporizadorAudio = null;
 
-const configuracionVoces = {
-
-    Ateo: {
-
-        tono: 0.10,
-
-        velocidad: 0.80,
-
-        volumen: 1
-
-    },
-
-    "Católico": {
-
-        tono: 1.05,
-
-        velocidad: 1.00,
-
-        volumen: 1
-
-    }
-
-};
+let seleccionModificada = false;
 
 // ==========================================
-// CREAR PANEL DE CONFIGURACIÓN DE VOCES
+// CREAR TARJETAS DE PERSONAJES
 // ==========================================
 
-const panelVoces = document.createElement("section");
+function crearTarjetas() {
 
-panelVoces.className = "configuracion-voces";
+    $("listaAteos").replaceChildren();
+    $("listaCatolicos").replaceChildren();
 
-panelVoces.innerHTML = `
+    for (const [id, p] of Object.entries(personajes)) {
 
-    <h2>🎙️ Configuración de personajes</h2>
+        const boton = document.createElement("button");
 
-    <p class="descripcion-voces">
+        boton.type = "button";
 
-        Personaliza y prueba la voz de cada inteligencia
-        artificial antes de iniciar el debate.
+        boton.className = "personaje-card";
 
-    </p>
+        boton.dataset.personaje = id;
 
-    <div class="voces-grid">
+        boton.innerHTML = `
 
-        <article class="tarjeta-voz voz-ateo">
+            <div class="miniatura">
+                ${Arena.dibujar(id)}
+            </div>
 
-            <h3>🎙️ IA Ateo</h3>
+            <div class="personaje-info">
 
-            <p>Voz profunda estilo demonio ficticio</p>
+                <strong>${p.nombre}</strong>
 
-            <label for="vozAteo">
+                <small>${p.descripcion}</small>
 
-                Seleccionar voz
+            </div>
 
-            </label>
+        `;
 
-            <select id="vozAteo"></select>
+        boton.addEventListener("click", () => {
 
-            <label for="tonoAteo">
+            if (ocupado || enviando) return;
 
-                Tono:
+            cancelarAudio();
 
-                <span id="valorTonoAteo">0.10</span>
+            if (p.rol === "Ateo") {
 
-            </label>
+                ateoSeleccionado = id;
 
-            <input
+            } else {
 
-                id="tonoAteo"
+                catolicoSeleccionado = id;
 
-                type="range"
+            }
 
-                min="0"
+            seleccionModificada = true;
 
-                max="2"
+            actualizarSeleccion(true);
 
-                step="0.05"
+        });
 
-                value="0.10"
+        const lista = p.rol === "Ateo"
+            ? $("listaAteos")
+            : $("listaCatolicos");
 
-            >
+        lista.append(boton);
 
-            <label for="velocidadAteo">
+    }
 
-                Velocidad:
-
-                <span id="valorVelocidadAteo">0.80</span>
-
-            </label>
-
-            <input
-
-                id="velocidadAteo"
-
-                type="range"
-
-                min="0.5"
-
-                max="1.5"
-
-                step="0.05"
-
-                value="0.80"
-
-            >
-
-            <button
-
-                id="probarAteo"
-
-                type="button"
-
-                class="probar-ateo"
-
-            >
-
-                🔊 Probar voz del Ateo
-
-            </button>
-
-        </article>
-
-        <article class="tarjeta-voz voz-catolico">
-
-            <h3>✝️ IA Católico</h3>
-
-            <p>Voz serena estilo sacerdote</p>
-
-            <label for="vozCatolico">
-
-                Seleccionar voz
-
-            </label>
-
-            <select id="vozCatolico"></select>
-
-            <label for="tonoCatolico">
-
-                Tono:
-
-                <span id="valorTonoCatolico">1.05</span>
-
-            </label>
-
-            <input
-
-                id="tonoCatolico"
-
-                type="range"
-
-                min="0"
-
-                max="2"
-
-                step="0.05"
-
-                value="1.05"
-
-            >
-
-            <label for="velocidadCatolico">
-
-                Velocidad:
-
-                <span id="valorVelocidadCatolico">1.00</span>
-
-            </label>
-
-            <input
-
-                id="velocidadCatolico"
-
-                type="range"
-
-                min="0.5"
-
-                max="1.5"
-
-                step="0.05"
-
-                value="1.00"
-
-            >
-
-            <button
-
-                id="probarCatolico"
-
-                type="button"
-
-                class="probar-catolico"
-
-            >
-
-                🔊 Probar voz del Católico
-
-            </button>
-
-        </article>
-
-    </div>
-
-    <p id="avisoVoces" role="status">
-
-        Cargando voces disponibles...
-
-    </p>
-
-    <div class="controles-audio">
-
-        <button id="detenerAudio" type="button">
-
-            ■ Detener audio
-
-        </button>
-
-        <button id="restablecerVoces" type="button">
-
-            ↻ Restablecer voces
-
-        </button>
-
-    </div>
-
-`;
-
-formulario.after(panelVoces);
+}
 
 // ==========================================
-// ESTILOS DEL NUEVO PANEL
+// ACTUALIZAR PERSONAJES SELECCIONADOS
 // ==========================================
 
-const estilosVoces = document.createElement("style");
+function actualizarSeleccion(restablecer = false) {
 
-estilosVoces.textContent = `
+    const ateo = personajes[ateoSeleccionado];
 
-    .configuracion-voces {
+    const catolico = personajes[catolicoSeleccionado];
 
-        background: #101827;
+    document.querySelectorAll(".personaje-card")
+        .forEach(boton => {
 
-        border: 1px solid #526781;
+            const seleccionado =
+                boton.dataset.personaje === ateoSeleccionado ||
+                boton.dataset.personaje === catolicoSeleccionado;
 
-        border-radius: 12px;
+            boton.classList.toggle(
+                "seleccionado",
+                seleccionado
+            );
 
-        padding: 18px;
+            boton.setAttribute(
+                "aria-pressed",
+                String(seleccionado)
+            );
 
-        margin-top: 25px;
+        });
 
-    }
+    $("nombreAteo").textContent = ateo.nombre;
+    $("nombreCatolico").textContent = catolico.nombre;
 
-    .configuracion-voces h2 {
+    $("iconoAteo").textContent = ateo.icono;
+    $("iconoCatolico").textContent = catolico.icono;
 
-        color: #ffffff;
+    $("tituloVozAteo").textContent =
+        "🎙️ " + ateo.nombre;
 
-    }
+    $("tituloVozCatolico").textContent =
+        "🎙️ " + catolico.nombre;
 
-    .descripcion-voces {
+    if (restablecer) {
 
-        color: #cbd5e1;
+        $("tonoAteo").value = ateo.tono;
+        $("velocidadAteo").value = ateo.velocidad;
 
-        font-size: 14px;
-
-    }
-
-    .voces-grid {
-
-        display: grid;
-
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-
-        gap: 16px;
-
-    }
-
-    .tarjeta-voz {
-
-        min-width: 0;
-
-        background: #1e293b;
-
-        padding: 16px;
-
-        border-radius: 10px;
+        $("tonoCatolico").value = catolico.tono;
+        $("velocidadCatolico").value = catolico.velocidad;
 
     }
 
-    .voz-ateo {
+    actualizarValoresVoz();
 
-        border: 1px solid #ef4444;
+    Arena.seleccionar(
+        ateoSeleccionado,
+        catolicoSeleccionado
+    );
 
-    }
-
-    .voz-catolico {
-
-        border: 1px solid #eab308;
-
-    }
-
-    .voz-ateo h3 {
-
-        color: #fca5a5;
-
-    }
-
-    .voz-catolico h3 {
-
-        color: #fde68a;
-
-    }
-
-    .tarjeta-voz p {
-
-        color: #e2e8f0;
-
-        font-size: 14px;
-
-    }
-
-    .tarjeta-voz select {
-
-        width: 100%;
-
-        background: #0b1220;
-
-        color: #ffffff;
-
-    }
-
-    .tarjeta-voz input[type="range"] {
-
-        width: 100%;
-
-        padding: 0;
-
-        cursor: pointer;
-
-    }
-
-    .voz-ateo input[type="range"] {
-
-        accent-color: #ef4444;
-
-    }
-
-    .voz-catolico input[type="range"] {
-
-        accent-color: #eab308;
-
-    }
-
-    .probar-ateo {
-
-        background: #991b1b;
-
-        color: #ffffff;
-
-        width: 100%;
-
-        margin-top: 15px;
-
-    }
-
-    .probar-catolico {
-
-        background: #166534;
-
-        color: #ffffff;
-
-        width: 100%;
-
-        margin-top: 15px;
-
-    }
-
-    #avisoVoces {
-
-        color: #cbd5e1;
-
-        font-size: 14px;
-
-        margin-top: 15px;
-
-    }
-
-    .controles-audio {
-
-        display: flex;
-
-        flex-wrap: wrap;
-
-        gap: 10px;
-
-    }
-
-    #detenerAudio {
-
-        background: #b91c1c;
-
-        color: #ffffff;
-
-    }
-
-    #restablecerVoces {
-
-        background: #475569;
-
-        color: #ffffff;
-
-    }
-
-    @media (max-width: 650px) {
-
-        .voces-grid {
-
-            grid-template-columns: 1fr;
-
-        }
-
-        .controles-audio button {
-
-            width: 100%;
-
-        }
-
-    }
-
-`;
-
-document.head.append(estilosVoces);
+}
 
 // ==========================================
-// SELECTORES DE VOZ
+// CARGAR VOCES DISPONIBLES
 // ==========================================
 
-const selectorAteo = $("vozAteo");
-
-const selectorCatolico = $("vozCatolico");
-
-// ==========================================
-// COMPROBAR DIFERENCIA ENTRE VOCES
-// ==========================================
-
-function comprobarVoces() {
-
-    const aviso = $("avisoVoces");
+function cargarVoces(restablecer = false) {
 
     if (!admiteVoz) {
 
-        aviso.textContent =
+        $("avisoVoces").textContent =
             "Este navegador no admite síntesis de voz.";
 
         return;
 
     }
 
-    if (
-        !selectorAteo.value ||
-        !selectorCatolico.value
-    ) {
+    const disponibles = sintetizador.getVoices();
 
-        aviso.textContent =
-            "Esperando voces disponibles del dispositivo.";
+    const espanol = disponibles.filter(
+        voz => /^es/i.test(voz.lang)
+    );
 
-        return;
+    voces = espanol.length
+        ? espanol
+        : disponibles;
+
+    const anteriorAteo = $("vozAteo").value;
+    const anteriorCatolico = $("vozCatolico").value;
+
+    $("vozAteo").replaceChildren();
+    $("vozCatolico").replaceChildren();
+
+    for (const voz of voces) {
+
+        const nombre =
+            `${voz.name} (${voz.lang})`;
+
+        $("vozAteo").add(
+            new Option(nombre, voz.voiceURI)
+        );
+
+        $("vozCatolico").add(
+            new Option(nombre, voz.voiceURI)
+        );
 
     }
 
-    if (
-        selectorAteo.value === selectorCatolico.value
+    const masculinas = voces.filter(voz =>
+
+        /jorge|diego|pablo|carlos|miguel|alvaro|álvaro|juan|raul|raúl|andres|andrés|male|masculin/i.test(
+            voz.name
+        ) &&
+
+        !/female|femenin/i.test(voz.name)
+
+    );
+
+    const preferidas = masculinas.length
+        ? masculinas
+        : voces;
+
+    const primera = preferidas[0];
+
+    const segunda = preferidas.find(
+        voz => voz.voiceURI !== primera?.voiceURI
+    ) || voces.find(
+        voz => voz.voiceURI !== primera?.voiceURI
+    ) || primera;
+
+    $("vozAteo").value =
+        !restablecer &&
+        voces.some(v => v.voiceURI === anteriorAteo)
+
+            ? anteriorAteo
+
+            : primera?.voiceURI || "";
+
+    $("vozCatolico").value =
+        !restablecer &&
+        voces.some(v => v.voiceURI === anteriorCatolico)
+
+            ? anteriorCatolico
+
+            : segunda?.voiceURI || "";
+
+    comprobarVoces();
+
+}
+
+// ==========================================
+// COMPROBAR VOCES DIFERENTES
+// ==========================================
+
+function comprobarVoces() {
+
+    const aviso = $("avisoVoces");
+
+    if (!admiteVoz) return;
+
+    if (!voces.length) {
+
+        aviso.textContent =
+            "Esperando las voces del dispositivo...";
+
+        aviso.style.color = "#fde68a";
+
+    } else if (
+        $("vozAteo").value === $("vozCatolico").value
     ) {
 
         aviso.textContent =
-            "Ambos personajes utilizan la misma voz base. " +
+            "Ambos personajes usan la misma voz base. " +
             "Selecciona voces diferentes si están disponibles.";
 
         aviso.style.color = "#fde68a";
@@ -530,7 +285,7 @@ function comprobarVoces() {
     } else {
 
         aviso.textContent =
-            "Voces base diferentes seleccionadas correctamente.";
+            "✓ Dos voces base diferentes configuradas.";
 
         aviso.style.color = "#86efac";
 
@@ -539,270 +294,126 @@ function comprobarVoces() {
 }
 
 // ==========================================
-// CARGAR VOCES DISPONIBLES
+// ACTUALIZAR CONTROLES DE VOZ
 // ==========================================
 
-function cargarVoces() {
+function actualizarValoresVoz() {
 
-    if (!admiteVoz) return;
+    for (const lado of ["Ateo", "Catolico"]) {
 
-    vocesDisponibles = sintetizador.getVoices();
+        $("valorTono" + lado).textContent =
+            Number($("tono" + lado).value).toFixed(2);
 
-    const vocesEspanol = vocesDisponibles.filter(
-
-        voz => /^es/i.test(voz.lang)
-
-    );
-
-    const opciones = vocesEspanol.length
-
-        ? vocesEspanol
-
-        : vocesDisponibles;
-
-    const anteriorAteo = selectorAteo.value;
-
-    const anteriorCatolico = selectorCatolico.value;
-
-    selectorAteo.replaceChildren();
-
-    selectorCatolico.replaceChildren();
-
-    for (const voz of opciones) {
-
-        const nombre = `${voz.name} (${voz.lang})`;
-
-        selectorAteo.add(
-
-            new Option(nombre, voz.voiceURI)
-
-        );
-
-        selectorCatolico.add(
-
-            new Option(nombre, voz.voiceURI)
-
-        );
+        $("valorVelocidad" + lado).textContent =
+            Number($("velocidad" + lado).value).toFixed(2);
 
     }
-
-    const masculinas = opciones.filter(voz =>
-
-        /jorge|pablo|diego|carlos|miguel|alvaro|álvaro|raul|raúl|andres|andrés|juan|male|masculin/i.test(
-            voz.name
-        )
-
-        &&
-
-        !/female|femenin/i.test(voz.name)
-
-    );
-
-    const preferidas = masculinas.length
-
-        ? masculinas
-
-        : opciones;
-
-    const vozAteo = preferidas[0];
-
-    const vozCatolico =
-
-        preferidas.find(
-
-            voz => voz.voiceURI !== vozAteo?.voiceURI
-
-        )
-
-        ||
-
-        opciones.find(
-
-            voz => voz.voiceURI !== vozAteo?.voiceURI
-
-        )
-
-        ||
-
-        vozAteo;
-
-    selectorAteo.value = opciones.some(
-
-        voz => voz.voiceURI === anteriorAteo
-
-    )
-
-        ? anteriorAteo
-
-        : vozAteo?.voiceURI || "";
-
-    selectorCatolico.value = opciones.some(
-
-        voz => voz.voiceURI === anteriorCatolico
-
-    )
-
-        ? anteriorCatolico
-
-        : vozCatolico?.voiceURI || "";
-
-    comprobarVoces();
-
-}
-
-// ==========================================
-// SELECCIONAR VOZ SEGÚN EL PERSONAJE
-// ==========================================
-
-function seleccionarVoz(rol) {
-
-    const identificador = rol === "Ateo"
-
-        ? selectorAteo.value
-
-        : selectorCatolico.value;
-
-    return vocesDisponibles.find(
-
-        voz => voz.voiceURI === identificador
-
-    ) || null;
-
-}
-
-// ==========================================
-// ACTUALIZAR TONO Y VELOCIDAD
-// ==========================================
-
-function actualizarConfiguracionVoces() {
-
-    configuracionVoces.Ateo.tono =
-
-        Number($("tonoAteo").value);
-
-    configuracionVoces.Ateo.velocidad =
-
-        Number($("velocidadAteo").value);
-
-    configuracionVoces["Católico"].tono =
-
-        Number($("tonoCatolico").value);
-
-    configuracionVoces["Católico"].velocidad =
-
-        Number($("velocidadCatolico").value);
-
-    $("valorTonoAteo").textContent =
-
-        configuracionVoces.Ateo.tono.toFixed(2);
-
-    $("valorVelocidadAteo").textContent =
-
-        configuracionVoces.Ateo.velocidad.toFixed(2);
-
-    $("valorTonoCatolico").textContent =
-
-        configuracionVoces["Católico"].tono.toFixed(2);
-
-    $("valorVelocidadCatolico").textContent =
-
-        configuracionVoces["Católico"].velocidad.toFixed(2);
 
 }
 
 [
-
     "tonoAteo",
-
     "velocidadAteo",
-
     "tonoCatolico",
-
     "velocidadCatolico"
-
 ].forEach(id => {
 
     $(id).addEventListener(
-
         "input",
-
-        actualizarConfiguracionVoces
-
+        actualizarValoresVoz
     );
 
 });
 
-selectorAteo.addEventListener(
-
+$("vozAteo").addEventListener(
     "change",
-
     comprobarVoces
-
 );
 
-selectorCatolico.addEventListener(
-
+$("vozCatolico").addEventListener(
     "change",
-
     comprobarVoces
-
 );
 
 // ==========================================
-// ACTUALIZAR BOTÓN PRINCIPAL DE VOZ
+// OBTENER CONFIGURACIÓN DE AUDIO
 // ==========================================
 
-function pintarVoz() {
+function configuracionAudio(rol, personajeId) {
 
-    botonVoz.disabled = !admiteVoz;
+    const lado = rol === "Ateo"
+        ? "Ateo"
+        : "Catolico";
 
-    botonVoz.classList.toggle(
+    const idActual = rol === "Ateo"
+        ? ateoSeleccionado
+        : catolicoSeleccionado;
 
-        "activo",
+    const p = personajes[personajeId];
 
-        vozActiva
+    const coincide = personajeId === idActual || !p;
 
-    );
+    return {
 
-    botonVoz.setAttribute(
+        voz: voces.find(
+            v => v.voiceURI === $("voz" + lado).value
+        ) || null,
 
-        "aria-pressed",
+        tono: coincide
+            ? Number($("tono" + lado).value)
+            : p.tono,
 
-        String(vozActiva)
+        velocidad: coincide
+            ? Number($("velocidad" + lado).value)
+            : p.velocidad
 
-    );
-
-    if (!admiteVoz) {
-
-        botonVoz.textContent = "Voz no disponible";
-
-        return;
-
-    }
-
-    botonVoz.textContent = vozActiva
-
-        ? "🔊 Desactivar voz"
-
-        : "🔇 Activar voz";
+    };
 
 }
 
 // ==========================================
-// CANCELAR AUDIO Y ANIMACIONES
+// BOTÓN PRINCIPAL DE VOZ
 // ==========================================
 
-function cancelarVoz() {
+function pintarBotonVoz() {
+
+    $("botonVoz").disabled = !admiteVoz;
+
+    $("botonVoz").classList.toggle(
+        "activo",
+        vozActiva
+    );
+
+    $("botonVoz").setAttribute(
+        "aria-pressed",
+        String(vozActiva)
+    );
+
+    $("botonVoz").textContent = !admiteVoz
+
+        ? "Voz no disponible"
+
+        : vozActiva
+
+            ? "🔊 Desactivar voz"
+
+            : "🔇 Activar voz";
+
+}
+
+// ==========================================
+// CANCELAR AUDIO
+// ==========================================
+
+function cancelarAudio() {
 
     generacionAudio++;
 
     clearTimeout(temporizadorAudio);
 
-    colaVoz = [];
-
+    colaAudio = [];
     reproduciendo = false;
-
-    mensajeActual = null;
+    audioActual = null;
 
     if (admiteVoz) {
 
@@ -818,71 +429,51 @@ function cancelarVoz() {
 
     }
 
-    window.Arena?.detener();
+    Arena.detener();
 
 }
 
 // ==========================================
-// REPRODUCIR SIGUIENTE MENSAJE
+// REPRODUCIR AUDIO EN ORDEN
 // ==========================================
 
 function reproducirSiguiente() {
 
-    if (!vozActiva || !admiteVoz) return;
+    if (
+        !admiteVoz ||
+        !vozActiva ||
+        reproduciendo ||
+        colaAudio.length === 0
+    ) return;
 
-    if (reproduciendo || colaVoz.length === 0) return;
-
-    const elemento = colaVoz.shift();
-
-    const texto = elemento.texto;
-
-    const rol = elemento.rol;
-
-    const esPrueba = elemento.prueba || false;
+    const mensaje = colaAudio.shift();
 
     const generacion = generacionAudio;
 
-    const configuracion =
-
-        configuracionVoces[rol]
-
-        ||
-
-        configuracionVoces["Católico"];
+    const config = configuracionAudio(
+        mensaje.rol,
+        mensaje.personaje
+    );
 
     reproduciendo = true;
 
-    let finalizado = false;
+    let terminado = false;
 
     function finalizar() {
 
         if (
-
-            finalizado ||
-
+            terminado ||
             generacion !== generacionAudio
+        ) return;
 
-        ) {
-
-            return;
-
-        }
-
-        finalizado = true;
+        terminado = true;
 
         clearTimeout(temporizadorAudio);
 
         reproduciendo = false;
+        audioActual = null;
 
-        mensajeActual = null;
-
-        window.Arena?.detener();
-
-        if (esPrueba && historial.length === 0) {
-
-            window.Arena?.reiniciar();
-
-        }
+        Arena.detener();
 
         setTimeout(() => {
 
@@ -898,136 +489,81 @@ function reproducirSiguiente() {
 
     try {
 
-        const mensaje = new SpeechSynthesisUtterance(
-            texto
+        const audio = new SpeechSynthesisUtterance(
+            mensaje.texto
         );
 
-        mensajeActual = mensaje;
+        audioActual = audio;
 
-        const voz = seleccionarVoz(rol);
+        if (config.voz) {
 
-        if (voz) {
-
-            mensaje.voice = voz;
+            audio.voice = config.voz;
 
         }
 
-        mensaje.lang = voz?.lang || "es-CO";
+        audio.lang = config.voz?.lang || "es-CO";
 
-        mensaje.pitch = configuracion.tono;
+        audio.pitch = config.tono;
+        audio.rate = config.velocidad;
+        audio.volume = 1;
 
-        mensaje.rate = configuracion.velocidad;
+        audio.onstart = () => {
 
-        mensaje.volume = configuracion.volumen;
+            if (generacion !== generacionAudio) return;
 
-        // Mostrar la intervención en el escenario.
-
-        mensaje.onstart = () => {
-
-            if (
-                generacion !== generacionAudio
-            ) return;
-
-            window.Arena?.hablar(
-
-                texto,
-
-                rol
-
+            Arena.hablar(
+                mensaje.texto,
+                mensaje.rol
             );
 
         };
 
-        // Finalizar animaciones al terminar de hablar.
+        audio.onend = finalizar;
 
-        mensaje.onend = finalizar;
+        audio.onerror = evento => {
 
-        // Evitar que un error de voz bloquee el debate.
+            if (generacion !== generacionAudio) return;
 
-        mensaje.onerror = evento => {
-
-            if (
-                generacion !== generacionAudio
-            ) return;
-
-            console.warn(
-
-                "Error de voz:",
-
-                evento.error
-
-            );
+            console.warn("Error de voz:", evento.error);
 
             $("avisoVoces").textContent =
+                "Error de reproducción. Prueba otra voz.";
 
-                "No se pudo reproducir una voz. " +
-
-                "Prueba seleccionando otra.";
-
-            window.Arena?.mostrar(
-
-                texto,
-
-                rol,
-
+            Arena.mostrar(
+                mensaje.texto,
+                mensaje.rol,
                 false
-
             );
 
             finalizar();
 
         };
 
-        // Protección ante bloqueos del motor de voz.
-
         temporizadorAudio = setTimeout(() => {
 
-            if (
-                generacion !== generacionAudio
-            ) return;
+            if (generacion !== generacionAudio) return;
 
-            try {
-
-                sintetizador.cancel();
-
-            } catch (error) {
-
-                console.warn(error);
-
-            }
+            sintetizador.cancel();
 
             finalizar();
 
         }, Math.max(
-
             30000,
-
-            texto.length * 250
-
+            mensaje.texto.length * 250
         ));
 
         sintetizador.resume();
 
-        sintetizador.speak(mensaje);
+        sintetizador.speak(audio);
 
     } catch (error) {
 
-        console.warn(
+        console.warn(error);
 
-            "Error de reproducción:",
-
-            error
-
-        );
-
-        window.Arena?.mostrar(
-
-            texto,
-
-            rol,
-
+        Arena.mostrar(
+            mensaje.texto,
+            mensaje.rol,
             false
-
         );
 
         finalizar();
@@ -1037,66 +573,76 @@ function reproducirSiguiente() {
 }
 
 // ==========================================
-// AGREGAR MENSAJE A LA COLA DE AUDIO
+// AGREGAR AUDIO A LA COLA
 // ==========================================
 
-function hablar(texto, rol, prueba = false) {
+function hablar(mensaje) {
 
     if (!vozActiva || !admiteVoz) return;
 
-    if (typeof texto !== "string" || !texto.trim()) {
+    if (!mensaje.texto?.trim()) return;
 
-        return;
-
-    }
-
-    colaVoz.push({
-
-        texto,
-
-        rol,
-
-        prueba
-
-    });
+    colaAudio.push(mensaje);
 
     reproducirSiguiente();
 
 }
 
 // ==========================================
-// ACTIVAR Y DESACTIVAR VOZ
+// RESTAURAR NUBES DEL DEBATE
 // ==========================================
 
-botonVoz.addEventListener("click", () => {
+function restaurarEscenario() {
+
+    Arena.reiniciar();
+
+    if (seleccionModificada) return;
+
+    for (const mensaje of mensajesActuales) {
+
+        Arena.mostrar(
+            mensaje.texto,
+            mensaje.rol,
+            false
+        );
+
+    }
+
+}
+
+// ==========================================
+// ACTIVAR VOZ
+// ==========================================
+
+$("botonVoz").addEventListener("click", () => {
 
     if (!admiteVoz) return;
 
     vozActiva = !vozActiva;
 
-    pintarVoz();
+    pintarBotonVoz();
 
     if (vozActiva) {
 
         cargarVoces();
 
+        sintetizador.resume();
+
         if (!ocupado) {
 
-            hablar(
+            hablar({
 
-                "Sistema de audio activado.",
+                personaje: catolicoSeleccionado,
+                rol: "Católico",
+                texto: "Sistema de audio activado."
 
-                "Católico",
-
-                true
-
-            );
+            });
 
         }
 
     } else {
 
-        cancelarVoz();
+        cancelarAudio();
 
         restaurarEscenario();
 
@@ -1105,165 +651,111 @@ botonVoz.addEventListener("click", () => {
 });
 
 // ==========================================
-// RESTAURAR MENSAJES DEL ESCENARIO
+// PROBAR VOCES
 // ==========================================
 
-function restaurarEscenario() {
+function probarVoz(id) {
 
-    window.Arena?.reiniciar();
+    if (
+        !admiteVoz ||
+        ocupado ||
+        enviando
+    ) return;
 
-    for (const elemento of historial) {
-
-        try {
-
-            const mensaje = JSON.parse(elemento);
-
-            window.Arena?.mostrar(
-
-                mensaje.texto,
-
-                mensaje.rol,
-
-                false
-
-            );
-
-        } catch (error) {
-
-            console.warn(error);
-
-        }
-
-    }
-
-}
-
-// ==========================================
-// PROBAR VOCES INDIVIDUALES
-// ==========================================
-
-function probarVoz(rol, texto) {
-
-    if (!admiteVoz || ocupado || enviando) return;
-
-    cancelarVoz();
+    cancelarAudio();
 
     vozActiva = true;
 
-    pintarVoz();
+    pintarBotonVoz();
 
-    hablar(texto, rol, true);
+    const p = personajes[id];
+
+    const frases = {
+
+        demonio:
+            "Cuestionaré tus creencias. ¿Puedes demostrar que son verdaderas?",
+
+        hawking:
+            "Las leyes de la naturaleza permiten explicar el universo.",
+
+        angelCaido:
+            "Si existe libertad, ¿por qué existe tanto sufrimiento?",
+
+        samHarris:
+            "La evidencia y la razón deben guiar nuestras creencias.",
+
+        angel:
+            "La fe y la razón pueden iluminar nuestra existencia.",
+
+        juanPablo:
+            "La dignidad humana merece una defensa profunda y racional.",
+
+        benedicto:
+            "La fe no debe separarse de la búsqueda de la verdad.",
+
+        francisco:
+            "La esperanza y la solidaridad transforman nuestra vida."
+
+    };
+
+    hablar({
+
+        personaje: id,
+        rol: p.rol,
+        texto: frases[id]
+
+    });
 
 }
 
 $("probarAteo").addEventListener("click", () => {
 
-    probarVoz(
-
-        "Ateo",
-
-        "No aceptaré afirmaciones sin evidencia. " +
-
-        "¿Puedes demostrar que Dios existe?"
-
-    );
+    probarVoz(ateoSeleccionado);
 
 });
 
 $("probarCatolico").addEventListener("click", () => {
 
-    probarVoz(
-
-        "Católico",
-
-        "La fe y la razón pueden complementarse. " +
-
-        "¿Por qué limitar la verdad a la ciencia?"
-
-    );
+    probarVoz(catolicoSeleccionado);
 
 });
 
 // ==========================================
-// DETENER SOLAMENTE EL AUDIO
+// DETENER AUDIO
 // ==========================================
 
 $("detenerAudio").addEventListener("click", () => {
 
     vozActiva = false;
 
-    cancelarVoz();
+    cancelarAudio();
 
-    pintarVoz();
+    pintarBotonVoz();
 
     restaurarEscenario();
 
 });
 
 // ==========================================
-// RESTABLECER CONFIGURACIÓN DE VOCES
+// RESTABLECER VOCES
 // ==========================================
 
 $("restablecerVoces").addEventListener("click", () => {
 
     if (ocupado || enviando) return;
 
-    cancelarVoz();
+    cancelarAudio();
 
-    $("tonoAteo").value = 0.10;
+    actualizarSeleccion(true);
 
-    $("velocidadAteo").value = 0.80;
-
-    $("tonoCatolico").value = 1.05;
-
-    $("velocidadCatolico").value = 1.00;
-
-    selectorAteo.value = "";
-
-    selectorCatolico.value = "";
-
-    actualizarConfiguracionVoces();
-
-    cargarVoces();
+    cargarVoces(true);
 
     restaurarEscenario();
 
 });
 
 // ==========================================
-// INICIALIZAR SISTEMA DE VOZ
-// ==========================================
-
-if (admiteVoz) {
-
-    cargarVoces();
-
-    sintetizador.addEventListener(
-
-        "voiceschanged",
-
-        cargarVoces
-
-    );
-
-} else {
-
-    selectorAteo.disabled = true;
-
-    selectorCatolico.disabled = true;
-
-    $("avisoVoces").textContent =
-
-        "El navegador no admite síntesis de voz.";
-
-}
-
-pintarVoz();
-
-actualizarConfiguracionVoces();
-
-// ==========================================
-// COMUNICACIÓN HTTP CON EL SERVIDOR
+// COMUNICACIÓN CON EL SERVIDOR
 // ==========================================
 
 async function api(ruta, body) {
@@ -1271,9 +763,7 @@ async function api(ruta, body) {
     const opciones = {
 
         method: body === undefined
-
             ? "GET"
-
             : "POST",
 
         credentials: "same-origin",
@@ -1285,9 +775,7 @@ async function api(ruta, body) {
     if (body !== undefined) {
 
         opciones.headers = {
-
             "Content-Type": "application/json"
-
         };
 
         opciones.body = JSON.stringify(body);
@@ -1295,11 +783,8 @@ async function api(ruta, body) {
     }
 
     const respuesta = await fetch(
-
         "/api/" + ruta,
-
         opciones
-
     );
 
     let datos;
@@ -1311,9 +796,7 @@ async function api(ruta, body) {
     } catch {
 
         throw new Error(
-
-            `Respuesta inválida del servidor: HTTP ${respuesta.status}`
-
+            `Respuesta inválida: HTTP ${respuesta.status}`
         );
 
     }
@@ -1321,13 +804,8 @@ async function api(ruta, body) {
     if (!respuesta.ok) {
 
         throw new Error(
-
             datos.error ||
-
-            datos.mensaje ||
-
             `Error HTTP ${respuesta.status}`
-
         );
 
     }
@@ -1337,49 +815,46 @@ async function api(ruta, body) {
 }
 
 // ==========================================
-// ACTUALIZAR TEXTO
-// ==========================================
-
-function texto(id, valor) {
-
-    const elemento = $(id);
-
-    if (elemento) {
-
-        elemento.textContent = valor;
-
-    }
-
-}
-
-// ==========================================
 // CONTROL DE BOTONES
 // ==========================================
 
 function botones() {
 
-    iniciar.disabled = ocupado || enviando;
+    $("iniciar").disabled =
+        ocupado || enviando;
 
-    detener.disabled = !ocupado || enviando;
+    $("detener").disabled =
+        !ocupado || enviando;
+
+    $("tema").disabled =
+        ocupado || enviando;
+
+    $("turnos").disabled =
+        ocupado || enviando;
 
     $("probarAteo").disabled =
-
         ocupado || enviando || !admiteVoz;
 
     $("probarCatolico").disabled =
-
         ocupado || enviando || !admiteVoz;
 
     $("restablecerVoces").disabled =
-
         ocupado || enviando || !admiteVoz;
 
     $("detenerAudio").disabled = !admiteVoz;
 
+    document.querySelectorAll(".personaje-card")
+        .forEach(boton => {
+
+            boton.disabled =
+                ocupado || enviando;
+
+        });
+
 }
 
 // ==========================================
-// MOSTRAR HISTORIAL
+// HISTORIAL DEL DEBATE
 // ==========================================
 
 function pintarMensajes(mensajes) {
@@ -1397,30 +872,27 @@ function pintarMensajes(mensajes) {
         const articulo = document.createElement("article");
 
         articulo.className = mensaje.rol === "Ateo"
-
             ? "mensaje ateo"
-
             : "mensaje catolico";
 
         const titulo = document.createElement("h3");
 
-        titulo.textContent = "IA " + mensaje.rol;
+        const p = personajes[mensaje.personaje];
+
+        titulo.textContent =
+            (p?.icono || "") +
+            " " +
+            (mensaje.nombre || mensaje.rol);
 
         const contenido = document.createElement("p");
 
         contenido.textContent = mensaje.texto;
 
-        const palabras = document.createElement("small");
+        const contador = document.createElement("small");
 
-        palabras.textContent =
-
+        contador.textContent =
             mensaje.texto.trim().split(/\s+/).length +
-
             " palabras";
-
-        palabras.style.display = "block";
-
-        palabras.style.color = "#cbd5e1";
 
         const repetir = document.createElement("button");
 
@@ -1434,32 +906,44 @@ function pintarMensajes(mensajes) {
 
         repetir.addEventListener("click", () => {
 
+            // No interrumpir la cola de un debate activo.
+
+            if (ocupado) {
+
+                $("error").textContent =
+                    "Espera a que termine el debate para repetir respuestas.";
+
+                return;
+
+            }
+
+            cancelarAudio();
+
+            // Restaurar los personajes del debate histórico.
+
+            if (seleccionModificada) {
+
+                $("error").textContent =
+                    "Vuelve a seleccionar los personajes originales " +
+                    "para escuchar este historial en el escenario.";
+
+                return;
+
+            }
+
             vozActiva = true;
 
-            pintarVoz();
+            pintarBotonVoz();
 
-            cancelarVoz();
-
-            hablar(
-
-                mensaje.texto,
-
-                mensaje.rol
-
-            );
+            hablar(mensaje);
 
         });
 
         articulo.append(
-
             titulo,
-
             contenido,
-
-            palabras,
-
+            contador,
             repetir
-
         );
 
         $("mensajes").append(articulo);
@@ -1469,7 +953,7 @@ function pintarMensajes(mensajes) {
 }
 
 // ==========================================
-// ACTUALIZAR ESTADO DEL DEBATE
+// ACTUALIZAR ESTADO
 // ==========================================
 
 function pintar(datos) {
@@ -1478,77 +962,70 @@ function pintar(datos) {
 
     ocupado = !!datos.ejecutando;
 
-    texto(
+    $("estado").textContent = datos.estado;
 
-        "estado",
+    $("cola").textContent = datos.posicionCola
 
-        datos.estado || "Servidor conectado"
+        ? `Posición en cola: ${datos.posicionCola}`
 
-    );
+        : "";
 
-    texto(
+    $("solicitudes").textContent =
+        `${datos.solicitudes}/${datos.maximo}`;
 
-        "cola",
+    $("consumo").textContent =
+        `${datos.consumoDiario}/${datos.limiteDiario}`;
 
-        datos.posicionCola
+    $("tokens").textContent = datos.tokens;
 
-            ? `Posición en cola: ${datos.posicionCola}`
+    $("intervalo").textContent =
+        datos.intervalo + " s";
 
-            : ""
+    const nuevoDebate =
+        datos.idDebate !== idDebate;
 
-    );
+    if (nuevoDebate) {
 
-    texto(
+        idDebate = datos.idDebate;
 
-        "solicitudes",
+        cancelarAudio();
 
-        `${datos.solicitudes}/${datos.maximo}`
+        leidos = 0;
+        firma = "";
+        seleccionModificada = false;
 
-    );
+        if (
+            personajes[datos.ateo] &&
+            personajes[datos.catolico]
+        ) {
 
-    texto(
+            ateoSeleccionado = datos.ateo;
 
-        "consumo",
+            catolicoSeleccionado = datos.catolico;
 
-        `${datos.consumoDiario}/${datos.limiteDiario}`
+            actualizarSeleccion(true);
 
-    );
+        }
 
-    texto("tokens", datos.tokens);
+        Arena.reiniciar();
 
-    texto("intervalo", datos.intervalo + " s");
+    }
 
     const mensajes = Array.isArray(datos.mensajes)
-
         ? datos.mensajes
-
         : [];
 
-    const claves = mensajes.map(
-
-        mensaje => JSON.stringify(mensaje)
-
-    );
-
-    const cambioDebate = historial.some(
-
-        (mensaje, indice) => mensaje !== claves[indice]
-
-    );
-
-    if (cambioDebate) {
+    if (mensajes.length < leidos) {
 
         leidos = 0;
 
-        cancelarVoz();
+        cancelarAudio();
 
-        window.Arena?.reiniciar();
+        Arena.reiniciar();
 
     }
 
     pintarMensajes(mensajes);
-
-    // Reproducir solamente las intervenciones nuevas.
 
     for (let i = leidos; i < mensajes.length; i++) {
 
@@ -1556,75 +1033,44 @@ function pintar(datos) {
 
         if (vozActiva && admiteVoz) {
 
-            hablar(
-
-                mensaje.texto,
-
-                mensaje.rol
-
-            );
+            hablar(mensaje);
 
         } else {
 
-            window.Arena?.mostrar(
-
+            Arena.mostrar(
                 mensaje.texto,
-
                 mensaje.rol,
-
                 true
-
             );
 
         }
 
     }
 
-    if (
-
-        !ocupado &&
-
-        mensajes.length === 0 &&
-
-        !reproduciendo
-
-    ) {
-
-        window.Arena?.reiniciar();
-
-    }
-
     leidos = mensajes.length;
 
-    historial = claves;
+    mensajesActuales = mensajes;
 
     botones();
 
 }
 
 // ==========================================
-// CONSULTAR ESTADO
+// CONSULTAR ESTADO DEL SERVIDOR
 // ==========================================
 
 async function actualizar() {
 
     try {
 
-        const datos = await api("estado");
-
-        pintar(datos);
+        pintar(await api("estado"));
 
     } catch (error) {
 
         conectado = false;
 
-        texto(
-
-            "estado",
-
-            "Sin conexión: " + error.message
-
-        );
+        $("estado").textContent =
+            "Sin conexión: " + error.message;
 
         botones();
 
@@ -1633,7 +1079,7 @@ async function actualizar() {
 }
 
 // ==========================================
-// INICIAR Y DETENER DEBATE
+// INICIAR O DETENER DEBATE
 // ==========================================
 
 async function accion(ruta, body) {
@@ -1644,7 +1090,7 @@ async function accion(ruta, body) {
 
     botones();
 
-    texto("error", "");
+    $("error").textContent = "";
 
     try {
 
@@ -1658,19 +1104,17 @@ async function accion(ruta, body) {
 
         await api(ruta, body);
 
-        cancelarVoz();
+        cancelarAudio();
 
         if (ruta === "iniciar") {
 
             leidos = 0;
-
-            historial = [];
-
             firma = "";
+            mensajesActuales = [];
 
             $("mensajes").replaceChildren();
 
-            window.Arena?.reiniciar();
+            Arena.reiniciar();
 
         }
 
@@ -1678,19 +1122,15 @@ async function accion(ruta, body) {
 
         if (ruta === "detener") {
 
-            cancelarVoz();
+            cancelarAudio();
+
+            restaurarEscenario();
 
         }
 
     } catch (error) {
 
-        texto(
-
-            "error",
-
-            error.message
-
-        );
+        $("error").textContent = error.message;
 
     } finally {
 
@@ -1706,7 +1146,7 @@ async function accion(ruta, body) {
 // EVENTO DE INICIO
 // ==========================================
 
-formulario.addEventListener("submit", evento => {
+$("formulario").addEventListener("submit", evento => {
 
     evento.preventDefault();
 
@@ -1716,13 +1156,8 @@ formulario.addEventListener("submit", evento => {
 
     if (!tema) {
 
-        texto(
-
-            "error",
-
-            "Debes escribir un tema."
-
-        );
+        $("error").textContent =
+            "Debes escribir un tema.";
 
         return;
 
@@ -1730,13 +1165,8 @@ formulario.addEventListener("submit", evento => {
 
     if (![2, 4, 6, 8, 10].includes(turnos)) {
 
-        texto(
-
-            "error",
-
-            "Número de intervenciones inválido."
-
-        );
+        $("error").textContent =
+            "Número de intervenciones inválido.";
 
         return;
 
@@ -1751,20 +1181,23 @@ formulario.addEventListener("submit", evento => {
     void accion("iniciar", {
 
         tema,
+        turnos,
 
-        turnos
+        ateo: ateoSeleccionado,
+
+        catolico: catolicoSeleccionado
 
     });
 
 });
 
 // ==========================================
-// EVENTO PARA DETENER DEBATE
+// EVENTO DE DETENCIÓN
 // ==========================================
 
-detener.addEventListener("click", () => {
+$("detener").addEventListener("click", () => {
 
-    cancelarVoz();
+    cancelarAudio();
 
     void accion("detener", {});
 
@@ -1789,19 +1222,39 @@ async function ciclo() {
 }
 
 // ==========================================
-// LIMPIAR AUDIO AL CERRAR LA PÁGINA
-// ==========================================
-
-window.addEventListener("pagehide", () => {
-
-    cancelarVoz();
-
-});
-
-// ==========================================
 // INICIALIZAR APLICACIÓN
 // ==========================================
 
+crearTarjetas();
+
+actualizarSeleccion(true);
+
+if (admiteVoz) {
+
+    cargarVoces(true);
+
+    sintetizador.addEventListener(
+        "voiceschanged",
+        () => cargarVoces()
+    );
+
+} else {
+
+    $("vozAteo").disabled = true;
+    $("vozCatolico").disabled = true;
+
+    $("avisoVoces").textContent =
+        "La síntesis de voz no está disponible.";
+
+}
+
+pintarBotonVoz();
+
 botones();
+
+window.addEventListener(
+    "pagehide",
+    cancelarAudio
+);
 
 void ciclo();

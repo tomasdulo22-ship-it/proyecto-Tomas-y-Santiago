@@ -1,20 +1,18 @@
-}
 <!DOCTYPE html>
 <html lang="es">
 
 <head>
+
     <meta charset="UTF-8">
 
     <meta name="viewport"
         content="width=device-width, initial-scale=1.0">
 
-    <meta name="description"
-        content="Debate automático entre dos inteligencias artificiales.">
-
-    <title>AI Debate | Pixel Arena</title>
+    <title>AI Debate | Character Arena</title>
 
     <link rel="stylesheet" href="styles.css">
     <link rel="stylesheet" href="arena.css">
+
 </head>
 
 <body>
@@ -22,63 +20,32 @@
     <main>
 
         <header>
-            <small>GEMINI API · NODE.JS · EXPRESS</small>
+
+            <small>GEMINI API · VIRTUAL DEBATE</small>
 
             <h1>AI DEBATE</h1>
 
-            <p>Dos posturas opuestas, un enfrentamiento intelectual.</p>
+            <p>Dos posturas. Ocho personajes. Un enfrentamiento.</p>
 
             <span class="pill">
-                Sesión independiente
+                CHARACTER ARENA
             </span>
+
         </header>
-
-        <section class="participantes">
-
-            <article class="ateo">
-                <h2>🧠 IA Ateo</h2>
-
-                <p>
-                    Ciencia, evidencia, lógica y pensamiento crítico.
-                </p>
-
-                <p>
-                    Cuestiona los argumentos religiosos mediante
-                    razonamientos científicos y filosóficos.
-                </p>
-            </article>
-
-            <article class="catolico">
-                <h2>✝️ IA Católico</h2>
-
-                <p>
-                    Fe, razón, filosofía y teología.
-                </p>
-
-                <p>
-                    Defiende la postura católica y cuestiona
-                    los argumentos del pensamiento ateo.
-                </p>
-            </article>
-
-        </section>
 
         <section class="panel">
 
-            <h2>Configuración del debate</h2>
+            <h2>⚔️ Configuración del enfrentamiento</h2>
 
             <form id="formulario">
 
-                <label for="tema">
-                    Tema del debate
-                </label>
+                <label for="tema">Tema del debate</label>
 
                 <input
                     id="tema"
                     type="text"
                     maxlength="300"
                     value="¿Existe Dios?"
-                    placeholder="Escribe un tema..."
                     required
                 >
 
@@ -88,40 +55,212 @@
 
                 <select id="turnos">
 
-                    <option value="2">
-                        Debate rápido - 2 intervenciones
-                    </option>
-
-                    <option value="4">
-                        Debate corto - 4 intervenciones
-                    </option>
-
-                    <option value="6" selected>
-                        Debate normal - 6 intervenciones
-                    </option>
-
-                    <option value="8">
-                        Debate intenso - 8 intervenciones
-                    </option>
-
-                    <option value="10">
-                        Debate profundo - 10 intervenciones
-                    </option>
+                    <option value="2">2 intervenciones</option>
+                    <option value="4">4 intervenciones</option>
+                    <option value="6" selected>6 intervenciones</option>
+                    <option value="8">8 intervenciones</option>
+                    <option value="10">10 intervenciones</option>
 
                 </select>
+
+                <section class="seleccion-personajes">
+
+                    <h2>🎮 Selecciona tus personajes</h2>
+
+                    <div class="seleccion-grid">
+
+                        <div class="equipo equipo-ateo">
+
+                            <h3>LADO ATEO</h3>
+
+                            <div id="listaAteos"
+                                class="lista-personajes">
+                            </div>
+
+                        </div>
+
+                        <div class="equipo equipo-catolico">
+
+                            <h3>LADO CATÓLICO</h3>
+
+                            <div id="listaCatolicos"
+                                class="lista-personajes">
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                    <div class="versus">
+
+                        <div>
+
+                            <span id="iconoAteo"></span>
+
+                            <h3 id="nombreAteo"></h3>
+
+                        </div>
+
+                        <strong class="vs">VS</strong>
+
+                        <div>
+
+                            <span id="iconoCatolico"></span>
+
+                            <h3 id="nombreCatolico"></h3>
+
+                        </div>
+
+                    </div>
+
+                </section>
+
+                <section class="configuracion-voces">
+
+                    <h2>🎙️ Configuración de voces</h2>
+
+                    <div class="voces-grid">
+
+                        <article class="voz-ateo">
+
+                            <h3 id="tituloVozAteo">
+                                Voz del Ateo
+                            </h3>
+
+                            <label for="vozAteo">
+                                Seleccionar voz
+                            </label>
+
+                            <select id="vozAteo"></select>
+
+                            <label for="tonoAteo">
+                                Tono:
+                                <span id="valorTonoAteo"></span>
+                            </label>
+
+                            <input
+                                id="tonoAteo"
+                                type="range"
+                                min="0"
+                                max="2"
+                                step="0.05"
+                            >
+
+                            <label for="velocidadAteo">
+                                Velocidad:
+                                <span id="valorVelocidadAteo"></span>
+                            </label>
+
+                            <input
+                                id="velocidadAteo"
+                                type="range"
+                                min="0.5"
+                                max="1.5"
+                                step="0.05"
+                            >
+
+                            <button
+                                id="probarAteo"
+                                type="button"
+                                class="rojo">
+
+                                🔊 Probar voz
+
+                            </button>
+
+                        </article>
+
+                        <article class="voz-catolico">
+
+                            <h3 id="tituloVozCatolico">
+                                Voz del Católico
+                            </h3>
+
+                            <label for="vozCatolico">
+                                Seleccionar voz
+                            </label>
+
+                            <select id="vozCatolico"></select>
+
+                            <label for="tonoCatolico">
+                                Tono:
+                                <span id="valorTonoCatolico"></span>
+                            </label>
+
+                            <input
+                                id="tonoCatolico"
+                                type="range"
+                                min="0"
+                                max="2"
+                                step="0.05"
+                            >
+
+                            <label for="velocidadCatolico">
+                                Velocidad:
+                                <span id="valorVelocidadCatolico"></span>
+                            </label>
+
+                            <input
+                                id="velocidadCatolico"
+                                type="range"
+                                min="0.5"
+                                max="1.5"
+                                step="0.05"
+                            >
+
+                            <button
+                                id="probarCatolico"
+                                type="button"
+                                class="verde">
+
+                                🔊 Probar voz
+
+                            </button>
+
+                        </article>
+
+                    </div>
+
+                    <p id="avisoVoces" role="status"></p>
+
+                </section>
 
                 <div class="botones">
 
                     <button id="iniciar" type="submit">
-                        ▶ Iniciar debate
+                        ▶ Iniciar enfrentamiento
                     </button>
 
-                    <button id="detener" type="button" disabled>
+                    <button
+                        id="detener"
+                        type="button"
+                        class="rojo"
+                        disabled>
+
                         ■ Detener debate
+
                     </button>
 
                     <button id="botonVoz" type="button">
                         🔇 Activar voz
+                    </button>
+
+                    <button
+                        id="detenerAudio"
+                        type="button"
+                        class="gris">
+
+                        ■ Detener audio
+
+                    </button>
+
+                    <button
+                        id="restablecerVoces"
+                        type="button"
+                        class="gris">
+
+                        ↻ Restablecer voces
+
                     </button>
 
                 </div>
@@ -143,12 +282,12 @@
             </article>
 
             <article>
-                <p>Tokens utilizados</p>
+                <p>Tokens</p>
                 <strong id="tokens">0</strong>
             </article>
 
             <article>
-                <p>Intervalo global</p>
+                <p>Intervalo</p>
                 <strong id="intervalo">30 s</strong>
             </article>
 
@@ -159,76 +298,52 @@
             <h2>⚔️ Debate en tiempo real</h2>
 
             <p id="estado" role="status">
-                Conectando con el servidor...
+                Conectando...
             </p>
 
             <p id="cola"></p>
 
             <p id="error" role="alert"></p>
 
-            <!-- ESCENARIO DE PERSONAJES PIXELADOS -->
-
             <section id="arena">
 
                 <div class="arena-titulo">
 
-                    <small>AI DEBATE VIRTUAL WORLD</small>
+                    <small>VIRTUAL BATTLE WORLD</small>
 
-                    <h2>🎮 Pixel Debate Arena</h2>
+                    <h2>PIXEL DEBATE ARENA</h2>
 
-                    <p>Enfrentamiento intelectual en tiempo real</p>
+                    <p id="arena-enfrentamiento"></p>
 
                 </div>
 
                 <div id="arena-escenario"></div>
 
                 <p id="arena-estado" role="status">
-                    Esperando el inicio del debate...
+                    Esperando el debate...
                 </p>
 
             </section>
 
             <h2>Historial de conversación</h2>
 
-            <div
-                id="mensajes"
-                role="log"
-                aria-live="polite">
-            </div>
-
-        </section>
-
-        <section class="panel">
-
-            <h2>🛡️ Protección de la API</h2>
-
-            <p>✓ Sesiones independientes por navegador.</p>
-
-            <p>✓ Cola global de solicitudes.</p>
-
-            <p>✓ Una petición a Gemini a la vez.</p>
-
-            <p>✓ Intervalo mínimo de seguridad.</p>
-
-            <p>✓ Reproducción de voz sin consumo adicional de Gemini.</p>
-
-            <p>✓ API Key protegida en el servidor.</p>
+            <div id="mensajes" role="log"></div>
 
         </section>
 
         <footer>
 
-            <h3>AI DEBATE | PIXEL ARENA</h3>
+            <h3>AI DEBATE | CHARACTER ARENA</h3>
 
             <p>Proyecto de Análisis y Desarrollo de Software</p>
 
-            <p>HTML · CSS · JavaScript · Node.js · Express</p>
-
-            <p>Powered by Google Gemini API</p>
+            <p>HTML · CSS · JavaScript · Node.js · Gemini</p>
 
             <p>
-                Las afirmaciones y referencias generadas por IA
-                requieren verificación independiente.
+                Simulación ficticia generada por inteligencia
+                artificial. Los diálogos y voces no representan
+                declaraciones ni grabaciones auténticas de las
+                personas reales.
             </p>
 
             <p>© 2026 AI Debate</p>
@@ -237,8 +352,8 @@
 
     </main>
 
+    <script src="personajes.js" defer></script>
     <script src="arena.js" defer></script>
-
     <script src="script.js" defer></script>
 
 </body>
