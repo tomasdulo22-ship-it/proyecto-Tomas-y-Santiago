@@ -1,152 +1,402 @@
-const btnIniciar = document.getElementById("iniciar");
-const btnDetener = document.getElementById("detener");
+const $ = id => document.getElementById(id);
 
-const tema = document.getElementById("tema");
-const turnos = document.getElementById("turnos");
+let ocupado = false;
+let conectado = false;
+let anterior = "";
+let enviando = false;
 
-const mensajes = document.getElementById("mensajes");
-const estado = document.getElementById("estado");
+// ==========================================
+// CONFIGURACIÓN DE VOZ
+// ==========================================
 
-async function peticion(url, opciones) {
+let vozActivada = false;
+let voces = [];
+let mensajesLeidos = 0;
+let historialVoz = [];
 
-    const respuesta = await fetch(url, opciones);
-    const datos = await respuesta.json();
+const admiteVoz = "speechSynthesis" in window;
 
-    if (!respuesta.ok) {
-        throw new Error(datos.error || "Error HTTP");
+function cargarVoces() {
+    if (admiteVoz) {
+        voces = window.speechSynthesis.getVoices();
     }
-
-    return datos;
 }
 
-// Iniciar debate
-btnIniciar.addEventListener("click", async () => {
+if (admiteVoz) {
+    cargarVoces();
 
-    btnIniciar.disabled = true;
+    window.speechSynthesis.onvoiceschanged = cargarVoces;
+}
 
-    try {
+// ==========================================
+// REPRODUCIR RESPUESTAS DE LAS IAS
+// ==========================================
 
-        await peticion("/api/iniciar", {
-            method: "POST",
+function hablar(texto, rol) {
+
+    if (!vozActivada || !admiteVoz) return;
+
+    const mensaje = new SpeechSynthesisUtterance(texto);
+
+    const vocesEspanol = voces.filter(
+        voz => voz.lang.toLowerCase().startsWith("es")
+    );
+
+    mensaje.lang = "es-CO";
+    mensaje.volume = 1;
+
+    if (rol === "Ateo") {
+
+        mensaje.voice = vocesEspanol[0] || null;
+        mensaje.rate = 1.05;
+        mensaje.pitch = 0.85;
+
+    } else {
+
+        mensaje.voice =
+            vocesEspanol[1] || vocesEspanol[0] || null;
+
+        mensaje.rate = 0.95;
+        mensaje.pitch = 1.15;
+
+    }
+
+    // El navegador organiza las voces en una cola.
+    window.speechSynthesis.speak(mensaje);
+}
+
+// ==========================================
+// BOTÓN PARA ACTIVAR Y DESACTIVAR LA VOZ
+// ==========================================
+
+const botonVoz = document.createElement("button");
+
+botonVoz.type = "button";
+botonVoz.textContent = "🔇 Activar voz";
+botonVoz.style.margin = "10px";
+botonVoz.disabled = !admiteVoz;
+
+if (!admiteVoz) {
+    botonVoz.textContent = "Voz no disponible";
+}
+
+$("detener").insertAdjacentElement("afterend", botonVoz);
+
+botonVoz.addEventListener("click", () => {
+
+    if (!admiteVoz) return;
+
+    vozActivada = !vozActivada;
+
+    if (vozActivada) {
+
+        botonVoz.textContent = "🔊 Desactivar voz";
+
+        cargarVoces();
+
+        hablar("Audio del debate activado.", "Católico");
+
+    } else {
+
+        botonVoz.textContent = "🔇 Activar voz";
+
+        window.speechSynthesis.cancel();
+
+    }
+
+});
+
+// ==========================================
+// COMUNICACIÓN HTTP CON EL SERVIDOR
+// ==========================================
+
+async function api(ruta, body) {
+
+    const r = await fetch("/api/" + ruta, {
+
+        method: body === undefined ? "GET" : "POST",
+
+        credentials: "same-origin",
+
+        cache: "no-store",
+
+        ...(body === undefined ? {} : {
 
             headers: {
                 "Content-Type": "application/json"
             },
 
-            body: JSON.stringify({
-                tema: tema.value,
-                turnos: Number(turnos.value)
-            })
-        });
+            body: JSON.stringify(body)
 
-        mensajes.replaceChildren();
+        })
 
-        await actualizarEstado();
+    });
 
-    } catch (error) {
+    const d = await r.json();
 
-        estado.textContent = error.message;
-        btnIniciar.disabled = false;
-        alert(error.message);
+    if (!r.ok) {
+
+        throw Error(d.error || `HTTP ${r.status}`);
+
     }
-});
 
-// Detener debate
-btnDetener.addEventListener("click", async () => {
+    return d;
+}
 
-    btnDetener.disabled = true;
+// ==========================================
+// CONTROL DE BOTONES
+// ==========================================
 
-    try {
+function botones() {
 
-        await peticion("/api/detener", {
-            method: "POST"
-        });
+    $("iniciar").disabled =
+        !conectado || ocupado || enviando;
 
-        await actualizarEstado();
+    $("detener").disabled =
+        !conectado || !ocupado || enviando;
 
-    } catch (error) {
-        estado.textContent = error.message;
-    }
-});
+}
 
-let firmaAnterior = "";
-let consultando = false;
+// ==========================================
+// ACTUALIZAR INTERFAZ DEL DEBATE
+// ==========================================
 
-// Consultar el estado del servidor
-async function actualizarEstado() {
+function pintar(d) {
 
-    if (consultando) return;
+    conectado = true;
 
-    consultando = true;
+    ocupado = d.ejecutando;
 
-    try {
+    $("estado").textContent = d.estado;
 
-        const datos = await peticion("/api/estado", {
-            cache: "no-store"
-        });
+    $("cola").textContent = d.posicionCola
+        ? `Posición en cola: ${d.posicionCola}`
+        : "";
 
-        estado.textContent = datos.estado;
+    $("solicitudes").textContent =
+        `${d.solicitudes}/${d.maximo}`;
 
-        document.getElementById("solicitudes").textContent =
-            `${datos.solicitudes}/${datos.maximo}`;
+    $("consumo").textContent =
+        `${d.consumoDiario}/${d.limiteDiario}`;
 
-        document.getElementById("consumo").textContent =
-            `${datos.consumoDiario}/${datos.limiteDiario}`;
+    $("tokens").textContent = d.tokens;
 
-        document.getElementById("tokens").textContent =
-            datos.tokens;
+    $("intervalo").textContent =
+        d.intervalo + " s";
 
-        document.getElementById("intervalo").textContent =
-            `${datos.intervalo} s`;
+    // Detectar si comenzó una conversación nueva.
 
-        btnIniciar.disabled = datos.ejecutando;
-        btnDetener.disabled = !datos.activo;
+    const historialCambiado = historialVoz.some(
+        (mensaje, i) =>
+            !d.mensajes[i] ||
+            mensaje !== JSON.stringify(d.mensajes[i])
+    );
 
-        tema.disabled = datos.ejecutando;
-        turnos.disabled = datos.ejecutando;
+    if (historialCambiado) {
 
-        const firma = JSON.stringify(datos.mensajes);
+        mensajesLeidos = 0;
 
-        if (firma !== firmaAnterior) {
-
-            firmaAnterior = firma;
-
-            mensajes.replaceChildren();
-
-            datos.mensajes.forEach(mensaje => {
-
-                const div = document.createElement("div");
-
-                div.className =
-                    mensaje.rol === "Ateo"
-                    ? "mensaje mensaje-ateo"
-                    : "mensaje mensaje-catolico";
-
-                const nombre = document.createElement("strong");
-                nombre.textContent = `IA ${mensaje.rol}`;
-
-                const texto = document.createElement("p");
-                texto.textContent = mensaje.texto;
-
-                div.append(nombre, texto);
-                mensajes.appendChild(div);
-            });
-
-            mensajes.scrollTop = mensajes.scrollHeight;
+        if (admiteVoz) {
+            window.speechSynthesis.cancel();
         }
 
-    } catch (error) {
+    }
 
-        estado.textContent = "Error de conexión con el servidor";
+    const firma = JSON.stringify(d.mensajes);
+
+    if (firma !== anterior) {
+
+        anterior = firma;
+
+        $("mensajes").replaceChildren();
+
+        for (const m of d.mensajes) {
+
+            const a = document.createElement("article");
+
+            a.className = m.rol === "Ateo"
+                ? "ateo mensaje"
+                : "catolico mensaje";
+
+            const h = document.createElement("h3");
+
+            h.textContent = "IA " + m.rol;
+
+            const p = document.createElement("p");
+
+            p.textContent = m.texto;
+
+            // Botón para repetir cada intervención.
+
+            const repetir = document.createElement("button");
+
+            repetir.type = "button";
+
+            repetir.textContent = "🔊 Escuchar respuesta";
+
+            repetir.style.marginTop = "10px";
+
+            repetir.disabled = !admiteVoz;
+
+            repetir.addEventListener("click", () => {
+
+                if (!admiteVoz) return;
+
+                vozActivada = true;
+
+                botonVoz.textContent = "🔊 Desactivar voz";
+
+                window.speechSynthesis.cancel();
+
+                hablar(m.texto, m.rol);
+
+            });
+
+            a.append(h, p, repetir);
+
+            $("mensajes").append(a);
+
+        }
+
+    }
+
+    // Leer únicamente las respuestas nuevas.
+    // Evita repetirlas cada dos segundos.
+
+    for (
+        let i = mensajesLeidos;
+        i < d.mensajes.length;
+        i++
+    ) {
+
+        const mensaje = d.mensajes[i];
+
+        hablar(mensaje.texto, mensaje.rol);
+
+    }
+
+    mensajesLeidos = d.mensajes.length;
+
+    historialVoz = d.mensajes.map(
+        mensaje => JSON.stringify(mensaje)
+    );
+
+    botones();
+
+}
+
+// ==========================================
+// CONSULTAR ESTADO DEL SERVIDOR
+// ==========================================
+
+async function actualizar() {
+
+    try {
+
+        pintar(await api("estado"));
+
+    } catch (e) {
+
+        conectado = false;
+
+        $("estado").textContent =
+            "Sin conexión: " + e.message;
+
+        botones();
+
+    }
+
+}
+
+// ==========================================
+// INICIAR Y DETENER EL DEBATE
+// ==========================================
+
+async function accion(ruta, body) {
+
+    if (enviando) return;
+
+    enviando = true;
+
+    botones();
+
+    $("error").textContent = "";
+
+    try {
+
+        await api(ruta, body);
+
+        if (ruta === "iniciar") {
+
+            mensajesLeidos = 0;
+            historialVoz = [];
+
+            if (admiteVoz) {
+                window.speechSynthesis.cancel();
+            }
+
+        }
+
+        if (ruta === "detener" && admiteVoz) {
+
+            window.speechSynthesis.cancel();
+
+        }
+
+        await actualizar();
+
+    } catch (e) {
+
+        $("error").textContent = e.message;
 
     } finally {
 
-        consultando = false;
+        enviando = false;
+
+        botones();
+
     }
+
 }
 
-// Consultamos el servidor local cada 2 segundos.
-// Esto NO consume solicitudes de Gemini.
-setInterval(actualizarEstado, 2000);
+// ==========================================
+// EVENTOS DEL FORMULARIO
+// ==========================================
 
-actualizarEstado();
+$("formulario").addEventListener("submit", e => {
+
+    e.preventDefault();
+
+    void accion("iniciar", {
+
+        tema: $("tema").value,
+
+        turnos: Number($("turnos").value)
+
+    });
+
+});
+
+$("detener").addEventListener("click", () => {
+
+    void accion("detener", {});
+
+});
+
+// ==========================================
+// ACTUALIZACIÓN AUTOMÁTICA CADA 2 SEGUNDOS
+// ==========================================
+
+async function ciclo() {
+
+    if (!enviando) {
+
+        await actualizar();
+
+    }
+
+    setTimeout(ciclo, 2000);
+
+}
+
+void ciclo();
