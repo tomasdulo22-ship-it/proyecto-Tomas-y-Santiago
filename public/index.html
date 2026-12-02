@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>AI Debate | Ateo vs Católico</title>
+
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+    <main class="contenedor">
+
+        <header>
+            <span class="etiqueta">GEMINI API + NODE.JS</span>
+
+            <h1>AI DEBATE</h1>
+
+            <p>Dos perspectivas, una conversación.</p>
+        </header>
+
+        <section class="participantes">
+
+            <article class="perfil ateo">
+                <span class="emoji">🧠</span>
+                <h2>IA Ateo</h2>
+                <p>Razón, ciencia y evidencia</p>
+            </article>
+
+            <article class="perfil catolico">
+                <span class="emoji">✝️</span>
+                <h2>IA Católico</h2>
+                <p>Fe, filosofía y teología</p>
+            </article>
+
+        </section>
+
+        <section class="configuracion">
+
+            <label for="tema">Tema del debate</label>
+
+            <input
+                id="tema"
+                type="text"
+                maxlength="300"
+                value="¿Existe Dios?"
+            >
+
+            <label for="turnos">Cantidad de intervenciones</label>
+
+            <select id="turnos">
+                <option value="2">2 intervenciones</option>
+                <option value="4">4 intervenciones</option>
+                <option value="6" selected>6 intervenciones</option>
+                <option value="8">8 intervenciones</option>
+                <option value="10">10 intervenciones</option>
+            </select>
+
+            <div class="botones">
+                <button id="iniciar">▶ Iniciar debate</button>
+                <button id="detener" disabled>■ Detener</button>
+            </div>
+
+        </section>
+
+        <section class="estadisticas">
+
+            <article>
+                <p>Solicitudes</p>
+                <h3 id="solicitudes">0/6</h3>
+            </article>
+
+            <article>
+                <p>Consumo diario</p>
+                <h3 id="consumo">0/20</h3>
+            </article>
+
+            <article>
+                <p>Tokens usados</p>
+                <h3 id="tokens">0</h3>
+            </article>
+
+            <article>
+                <p>Intervalo</p>
+                <h3 id="intervalo">30 s</h3>
+            </article>
+
+        </section>
+
+        <section class="panel-chat">
+
+            <h2>Conversación en tiempo real</h2>
+
+            <div id="estado" role="status">
+                Esperando inicio...
+            </div>
+
+            <div id="mensajes" role="log"></div>
+
+        </section>
+
+        <footer>
+            Proyecto de inteligencia artificial |
+            Node.js, Express y HTTP
+        </footer>
+
+    </main>
+
+    <script src="script.js"></script>
+
+</body>
+</html>
